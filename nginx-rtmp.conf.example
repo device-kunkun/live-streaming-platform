@@ -1,0 +1,58 @@
+# 示例 Nginx RTMP 配置（Windows 路径）
+# 将此内容替换/合并到 nginx-rtmp-win32/conf/nginx.conf 中，并根据实际路径调整。
+
+worker_processes  1;
+events { worker_connections  1024; }
+
+rtmp {
+    server {
+        listen 1935;
+        chunk_size 4096;
+
+        application live {
+            live on;
+            # HLS 输出目录（确保可写）
+            hls on;
+            hls_path   e:/live/nginx-rtmp-win32/temp/hls;
+            hls_fragment 3;
+            hls_playlist_length 30;
+        }
+
+        application preview {
+            live on;
+            # 预览输出目录（仅主播使用）
+            hls on;
+            hls_path   e:/live/nginx-rtmp-win32/temp/hls/preview;
+            hls_fragment 3;
+            hls_playlist_length 30;
+            # 预览推流鉴权
+            on_publish http://localhost:8081/api/streams/preview-auth;
+        }
+    }
+}
+
+http {
+    server {
+        listen 8080;
+        # HLS 播放地址：http://localhost:8080/hls/<streamKey>.m3u8
+        location /hls {
+            types {
+                application/vnd.apple.mpegurl m3u8;
+                video/mp2t ts;
+            }
+            root e:/live/nginx-rtmp-win32/temp;
+            add_header Cache-Control no-cache;
+            add_header Access-Control-Allow-Origin *;
+        }
+
+        location /hls/preview/ {
+            types {
+                application/vnd.apple.mpegurl m3u8;
+                video/mp2t ts;
+            }
+            alias e:/live/nginx-rtmp-win32/temp/hls/preview/;
+            add_header Cache-Control no-cache;
+            add_header Access-Control-Allow-Origin *;
+        }
+    }
+}

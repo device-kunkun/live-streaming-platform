@@ -1,7 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
 
-// HLS 播放配置：加大缓冲、启用预取和错误恢复，减少分片间卡顿
 const hlsConfig = {
   lowLatencyMode: false,
   liveSyncDuration: 4,
@@ -12,16 +11,15 @@ const hlsConfig = {
   backBufferLength: 30,
   enableWorker: true,
   progressive: true,
-  startFragPrefetch: true, // 预取下一分片
+  startFragPrefetch: true,
   nudgeOffset: 0.1,
   nudgeMaxRetry: 5,
   maxLiveSyncPlaybackRate: 1.5,
   fragLoadingMaxRetry: 3,
   fragLoadingRetryDelay: 800,
-  fragLoadingMaxRetryTimeout: 20000,
+  fragLoadingMaxRetryTimeout: 20000
 };
 
-// 等待 m3u8 文件生成
 const waitForM3u8 = async (url) => {
   return new Promise((resolve) => {
     const timer = setInterval(async () => {
@@ -31,7 +29,7 @@ const waitForM3u8 = async (url) => {
           clearInterval(timer);
           resolve(true);
         }
-      } catch (e) { }
+      } catch {}
     }, 500);
   });
 };
@@ -41,13 +39,11 @@ const LiveRoom = ({ room, onStart, onStop, actionBusy }) => {
   const [started, setStarted] = useState(false);
 
   useEffect(() => {
-    if (!room) return;
+    if (!room || room.status !== 'live') return;
     const video = videoRef.current;
     if (!video) return;
 
     let hls;
-
-    // ⭐ 等待 m3u8 存在再开始加载和播放
     waitForM3u8(room.hlsUrl).then(() => {
       if (Hls.isSupported()) {
         hls = new Hls(hlsConfig);
@@ -56,10 +52,9 @@ const LiveRoom = ({ room, onStart, onStop, actionBusy }) => {
         hls.on(Hls.Events.FRAG_BUFFERED, () => {
           if (!started) {
             setStarted(true);
-            video.play().catch(() => { });
+            video.play().catch(() => {});
           }
         });
-        // fatal 错误自动恢复
         hls.on(Hls.Events.ERROR, (_, data) => {
           if (!data.fatal || !hls) return;
           switch (data.type) {
@@ -93,42 +88,42 @@ const LiveRoom = ({ room, onStart, onStop, actionBusy }) => {
     );
   }
 
+  const badge =
+    room.status === 'live'
+      ? { cls: 'badge-live', text: '直播中' }
+      : room.status === 'ended'
+        ? { cls: 'badge-ended', text: '已结束' }
+        : { cls: 'badge-offline', text: '未开播' };
+
   return (
     <div className="player-card">
       <div className="player-header">
         <h3>{room.title}</h3>
-        <span className={`badge ${room.status === 'live' ? 'badge-live' : 'badge-offline'}`}>
-          {room.status === 'live' ? '直播中' : '未开播'}
-        </span>
+        <span className={`badge ${badge.cls}`}>{badge.text}</span>
       </div>
 
-      {/* 控制直播按钮 */}
       <div style={{ display: 'flex', gap: 8, margin: '8px 0' }}>
-        {room.status !== 'live' && (
-          <button
-            className="btn primary"
-            onClick={() => onStart(room)}
-            disabled={actionBusy}
-          >
+        {room.status === 'live' ? (
+          <button className="btn secondary" onClick={() => onStop(room)} disabled={actionBusy}>
+            {actionBusy ? '处理中...' : '结束直播'}
+          </button>
+        ) : room.status === 'ended' ? (
+          <button className="btn secondary" disabled>
+            已结束
+          </button>
+        ) : (
+          <button className="btn primary" onClick={() => onStart(room)} disabled={actionBusy}>
             {actionBusy ? '处理中...' : '开始直播'}
           </button>
         )}
-
-        {room.status === 'live' && (
-          <button
-            className="btn secondary"
-            onClick={() => onStop(room)}
-            disabled={actionBusy}
-          >
-            {actionBusy ? '处理中...' : '结束直播'}
-          </button>
-        )}
       </div>
 
-      {/* 视频播放器 */}
-      <video ref={videoRef} controls className="player-video" preload="auto" />
+      {room.status === 'live' ? (
+        <video ref={videoRef} controls className="player-video" preload="auto" />
+      ) : (
+        <div className="empty">{room.status === 'ended' ? '直播已结束' : '主播暂未开播'}</div>
+      )}
 
-      {/* 房间信息 */}
       <div className="info">
         <div>
           <strong>RTMP 推流地址：</strong>

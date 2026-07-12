@@ -1,282 +1,144 @@
-# Live Streaming Platform (Preview/Live Split)
+# Live Streaming Studio
 
-This repository contains a full-stack live streaming platform with:
-- Spring Boot backend (room management, auth, preview/live flow)
-- React + Vite frontend (studio console, viewer pages)
-- Nginx RTMP (RTMP ingest + HLS output)
-- OBS integration (auto-config preview, switch to live)
+A full-stack live streaming prototype for room management, OBS-assisted preview-to-live switching, RTMP ingest, and HLS playback.
 
-Branch: `main` (current)
-Feature work: `feature/preview-live-split`
+## What it includes
 
----
+- Spring Boot backend for accounts, profiles, live rooms, and preview publish authorization
+- React + Vite frontend for the viewer pages and studio console
+- OBS WebSocket integration for configuring preview and live destinations
+- An Nginx RTMP configuration example for local RTMP ingest and HLS output
 
-## 1) Tech Stack
+> This is a development prototype. The current account flow does not issue a session or token, and preview HLS playback is not access-controlled. Keep it on a trusted local network until authentication and HLS authorization are completed.
 
-- Backend: Spring Boot 3.x, Spring Data JPA, MySQL 8
-- Frontend: React + Vite
-- Streaming: Nginx RTMP module, HLS
-- Client: OBS Studio + OBS WebSocket
+## Stack
 
----
+- Java 17, Spring Boot 3.2, Spring Data JPA, MySQL 8
+- React 18, Vite 5
+- Nginx RTMP, HLS
+- OBS Studio 30+ with OBS WebSocket 5.x
 
-## 2) Project Layout
+## Project layout
 
+```text
+.
+├── src/main/java/            # Spring Boot backend
+├── src/main/resources/       # Environment-backed application config
+├── live-stream-react/        # React frontend
+├── nginx-rtmp.conf.example   # Local Nginx RTMP/HLS reference
+├── .env.example              # Configuration variable reference
+└── pom.xml
 ```
-E:\live
-├─ src\main\java\com\example\live\    # Spring Boot backend
-├─ src\main\resources\               # application.properties
-├─ live-stream-react\                # React frontend
-├─ nginx-rtmp-win32\                 # Nginx RTMP (Windows)
-└─ nginx-rtmp.conf.example            # reference config
-```
 
----
+Third-party Nginx executables, Node dependencies, build outputs, local credentials, logs, and HLS segments are intentionally not committed.
 
-## 3) Requirements
+## Prerequisites
 
 - JDK 17
 - Maven 3.8+
 - MySQL 8
 - Node.js 18+
-- OBS Studio 30+ (OBS WebSocket 5.x)
-- Windows (paths in config use `E:\live`)
+- OBS Studio 30+
+- A trusted Nginx build compiled with the RTMP module
 
----
+## 1. Prepare MySQL
 
-## 4) Database Setup
-
-### 4.1 Create DB
+Create the database and a local application user. Choose a unique password; do not copy a password from documentation into a shared environment.
 
 ```sql
-CREATE DATABASE live_db;
+CREATE DATABASE live_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'live_user'@'localhost' IDENTIFIED BY '<choose-a-local-password>';
+GRANT ALL PRIVILEGES ON live_db.* TO 'live_user'@'localhost';
+FLUSH PRIVILEGES;
 ```
 
-### 4.2 Tables
+The application currently uses `spring.jpa.hibernate.ddl-auto=update` for local development. Do not use `update` as a production migration strategy.
 
-The app uses JPA `ddl-auto=update`, but for preview/live split and avatar data you may need manual schema updates:
+## 2. Configure and run the backend
 
-```sql
-ALTER TABLE live_room
-  ADD COLUMN preview_key VARCHAR(255),
-  ADD COLUMN preview_rtmp_url LONGTEXT,
-  ADD COLUMN preview_hls_url LONGTEXT,
-  ADD COLUMN preview_auth_token VARCHAR(64);
+The tracked `application.properties` reads secrets from environment variables. `DB_PASSWORD` has no default and must be set locally.
 
-ALTER TABLE live_room
-  MODIFY cover_url LONGTEXT;
-
-ALTER TABLE user_account
-  MODIFY avatar_url LONGTEXT;
-```
-
----
-
-## 5) Backend Configuration
-
-Edit:
-`E:\live\src\main\resources\application.properties`
-
-Example:
-```properties
-server.port=8081
-
-spring.datasource.url=jdbc:mysql://127.0.0.1:3306/live_db?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-spring.datasource.username=live_user
-spring.datasource.password=Live12345!
-spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
-
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
-spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQL8Dialect
-
-rtmp.base.url=rtmp://localhost/live
-rtmp.preview.base.url=rtmp://localhost/preview
-hls.base.url=http://localhost:8080/hls
-
-cors.allowed-origins=http://localhost:3000
-```
-
----
-
-## 6) Nginx RTMP Setup
-
-File:
-`E:\live\nginx-rtmp-win32\conf\nginx.conf`
-
-Key blocks:
-- `application live` for public streams
-- `application preview` for private preview streams
-- `/hls/` and `/hls/preview/` for HLS playback
-
-Ensure preview path exists:
-```
-E:\live\nginx-rtmp-win32\temp\hls\preview
-```
-
-Start/Reload:
-```powershell
-cd E:\live\nginx-rtmp-win32
-.\nginx.exe -t
-.\nginx.exe
-# or reload:
-.\nginx.exe -s reload
-```
-
-Stop all Nginx:
-```powershell
-taskkill /F /IM nginx.exe
-```
-
----
-
-## 7) Backend Run
+PowerShell:
 
 ```powershell
-cd E:\live
+$env:DB_PASSWORD = '<your-local-password>'
 mvn spring-boot:run
 ```
 
----
+Bash:
 
-## 8) Frontend Run
+```bash
+export DB_PASSWORD='<your-local-password>'
+mvn spring-boot:run
+```
 
-```powershell
-cd E:\live\live-stream-react
-npm install
+See `.env.example` for optional URL, port, CORS, and JPA overrides. Spring Boot does not load `.env.example` automatically.
+
+The backend listens on `http://localhost:8081` by default.
+
+## 3. Run the frontend
+
+```bash
+cd live-stream-react
+npm ci
 npm run dev
 ```
 
-Open:
-http://localhost:3000
+Open `http://localhost:3000`. The Vite development server proxies `/api` to `http://localhost:8081`.
 
----
+## 4. Configure Nginx RTMP
 
-## 9) OBS Setup (Preview -> Live)
+Do not commit a downloaded Nginx binary distribution to this repository. Install a trusted build with the RTMP module, then:
 
-### 9.1 Preview Stream (auto-config)
-When creating a room in the Studio, you can enable:
-`Auto configure OBS preview and start streaming`
+1. Copy `nginx-rtmp.conf.example` to the installation's `conf/nginx.conf`.
+2. Create `temp/hls/preview` under the Nginx installation.
+3. Start Nginx from its installation directory.
+4. If you override `SERVER_PORT`, update the `on_publish` URL in the Nginx config too.
 
-OBS WebSocket settings:
-- Host: `ws://127.0.0.1:4455`
-- Password: (if configured in OBS)
+Default local endpoints:
 
-Preview RTMP settings (manual if needed):
-- Server: `rtmp://localhost/preview`
-- Stream key: `<previewKey>?token=<previewAuthToken>`
+| Purpose | URL |
+| --- | --- |
+| Public RTMP ingest | `rtmp://localhost/live` |
+| Preview RTMP ingest | `rtmp://localhost/preview` |
+| HLS playback | `http://localhost:8080/hls/<stream-key>.m3u8` |
 
-### 9.2 Go Live (switch)
-Click `Start Live` in the Studio console:
-1) OBS preview stream is stopped
-2) Stream service switches to:
-   - Server: `rtmp://localhost/live`
-   - Key: `<streamKey>`
-3) OBS starts streaming again
-4) Backend status = `live`
+## 5. OBS preview-to-live flow
 
-### 9.3 End Live
-Click `Stop`:
-- OBS stream stopped
-- Status = `ended`
-- Preview disabled
+1. Enable OBS WebSocket and open the studio room creation page.
+2. Configure the local OBS WebSocket endpoint (default `ws://127.0.0.1:4455`).
+3. Create a room and start its preview stream.
+4. Use **Start Live** in the studio console to switch OBS to the room's public stream key.
+5. Use **Stop** to end the live session.
 
----
+Treat stream keys, preview tokens, and the OBS WebSocket password as secrets. Do not paste them into issues, screenshots, commits, or logs.
 
-## 10) URL Structure
+## Main routes
 
-Viewer:
-- `/` Home
-- `/live` Live list
-- `/live/:roomId` Watch page
+- Viewer: `/`, `/live`, `/live/:roomId`
+- Studio: `/studio`, `/studio/rooms`, `/studio/rooms/new`, `/studio/rooms/:roomId`
+- Settings: `/settings/profile`, `/settings/devices`
+- Login: `/login`
 
-Studio:
-- `/studio`
-- `/studio/rooms`
-- `/studio/rooms/new`
-- `/studio/rooms/:roomId`
+## API overview
 
-Settings:
-- `/settings/profile`
-- `/settings/devices`
-
-Login:
-- `/login`
-
----
-
-## 11) Core API Endpoints
-
-Rooms:
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `GET /api/auth/profile?username=...`
+- `POST /api/auth/profile`
 - `GET /api/rooms`
 - `GET /api/rooms/live`
 - `POST /api/rooms`
 - `POST /api/rooms/{id}/start`
 - `POST /api/rooms/{id}/stop`
-- `POST /api/rooms/tag-all?category=`
-
-Auth:
-- `POST /api/auth/register`
-- `POST /api/auth/login`
-- `GET /api/auth/profile?username=...`
-- `POST /api/auth/profile`
-
-Preview Auth (Nginx):
 - `GET|POST /api/streams/preview-auth?name=...&token=...`
 
----
+## Verification
 
-## 12) Common Troubleshooting
-
-### 12.1 No preview HLS file generated
-Check:
-1) OBS stream settings for preview:
-   - server: `rtmp://localhost/preview`
-   - key: `previewKey?token=previewAuthToken`
-2) Nginx is running and has `application preview` configured
-3) Preview folder exists:
-   `E:\live\nginx-rtmp-win32\temp\hls\preview`
-4) Nginx logs show PUBLISH:
-   `E:\live\nginx-rtmp-win32\logs\access.log`
-
-### 12.2 OBS "cannot change stream service while streaming"
-Handled in the UI by stopping stream before switching.
-Make sure you are on the latest frontend build.
-
-### 12.3 Preview HLS returns 404
-It means OBS is not pushing preview stream or token auth failed.
-Check:
-```powershell
-Invoke-WebRequest "http://localhost:8081/api/streams/preview-auth?name=<previewKey>&token=<previewAuthToken>"
+```bash
+mvn test
+cd live-stream-react
+npm ci
+npm run build
 ```
-If not 200, token is wrong.
 
-### 12.4 Nginx port conflict
-If `netstat -ano | findstr :1935` shows multiple PIDs, stop all:
-```powershell
-taskkill /F /IM nginx.exe
-```
-Then start once.
-
----
-
-## 13) Notes
-
-- `ended` status means the stream is finished and preview is disabled.
-- Preview stream is only for streamer; viewers use public live stream.
-- The Studio console automatically switches preview -> live.
-
----
-
-## 14) Quick Start Checklist
-
-1) Start MySQL
-2) Start backend (`mvn spring-boot:run`)
-3) Start Nginx (`nginx.exe`)
-4) Start frontend (`npm run dev`)
-5) Open Studio → Create room → Start preview
-6) Click "Start Live" to go public
-
----
-
-If you want more features (replay, chat, analytics), extend the backend and add new pages under `/studio`.

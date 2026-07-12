@@ -39,7 +39,7 @@ public class LiveRoom {
     @Column(length = 64)
     private String previewAuthToken;
 
-    private String status; // live/offline
+    private String status; // live/offline/ended
 
     private String rtmpUrl;
     private String hlsUrl;

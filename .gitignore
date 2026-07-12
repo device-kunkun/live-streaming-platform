@@ -1,0 +1,33 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+src/main/resources/application-local.properties
+src/main/resources/application-prod.properties
+
+# Java / Maven
+target/
+*.class
+*.log
+
+# Node / Vite
+live-stream-react/node_modules/
+live-stream-react/dist/
+live-stream-react/.vite/
+live-stream-react/.env
+live-stream-react/.env.*
+!live-stream-react/.env.example
+
+# Third-party Nginx binaries and runtime data
+nginx-rtmp-win32/
+temp/
+hls/
+*.pid
+
+# IDE and operating-system files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+

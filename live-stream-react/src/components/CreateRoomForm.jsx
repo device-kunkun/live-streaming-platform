@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import axios from 'axios';
 import OBSWebSocket from 'obs-websocket-js';
 
@@ -14,7 +14,16 @@ const CreateRoomForm = ({ onCreated }) => {
   const [autoSetObs, setAutoSetObs] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const setObsStreamKey = async (streamKey, serverUrl) => {
+  const saveObsConfig = (serverUrl) => {
+    const payload = {
+      host: obsHost,
+      password: obsPassword,
+      rtmpServer: serverUrl || rtmpServer
+    };
+    localStorage.setItem('obs_config', JSON.stringify(payload));
+  };
+
+  const setObsStreamKey = async (streamKey, serverUrl, startAfter = false) => {
     const obs = new OBSWebSocket();
     try {
       await obs.connect(obsHost, obsPassword || undefined);
@@ -26,7 +35,13 @@ const CreateRoomForm = ({ onCreated }) => {
           use_auth: false
         }
       });
-      setMessage((m) => `${m}\n已自动配置 OBS 预览推流（未开始推流）`);
+      saveObsConfig(serverUrl || rtmpServer);
+      if (startAfter) {
+        await obs.call('StartStream');
+        setMessage((m) => `${m}\n已自动配置 OBS 预览推流，并开始推流`);
+      } else {
+        setMessage((m) => `${m}\n已自动配置 OBS 预览推流（未开始推流）`);
+      }
     } catch (err) {
       const detail = err?.message || err?.code || err?.error || String(err);
       setMessage((m) => `${m}\nOBS 配置失败：${detail}`);
@@ -34,6 +49,15 @@ const CreateRoomForm = ({ onCreated }) => {
     } finally {
       obs.disconnect();
     }
+  };
+
+  const getPreviewObsSettings = (room) => {
+    if (!room?.previewRtmpUrl) {
+      return { server: rtmpServer, key: room?.previewKey || '' };
+    }
+    const server = room.previewRtmpUrl.replace(/\/[^/]+(\?.*)?$/, '');
+    const key = room.previewRtmpUrl.split('/').pop() || room.previewKey || '';
+    return { server, key };
   };
 
   const handleSubmit = async (e) => {
@@ -58,7 +82,8 @@ const CreateRoomForm = ({ onCreated }) => {
         onCreated(room);
       }
       if (autoSetObs) {
-        await setObsStreamKey(room.previewKey, room.previewRtmpUrl);
+        const { server, key } = getPreviewObsSettings(room);
+        await setObsStreamKey(key, server, true);
       }
       setTitle('');
       setDescription('');
@@ -131,7 +156,7 @@ const CreateRoomForm = ({ onCreated }) => {
               checked={autoSetObs}
               onChange={(e) => setAutoSetObs(e.target.checked)}
             />
-            创建后自动配置 OBS 预览推流（不自动开播）
+            创建后自动配置 OBS 预览推流（并自动开始推流）
           </label>
           {autoSetObs && (
             <>
@@ -153,7 +178,7 @@ const CreateRoomForm = ({ onCreated }) => {
                 />
               </label>
               <label>
-                预览 RTMP 服务器
+                预览 RTMP 服务
                 <input
                   value={rtmpServer}
                   onChange={(e) => setRtmpServer(e.target.value)}

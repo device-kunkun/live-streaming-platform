@@ -301,6 +301,10 @@ body {
   background: #6c6c6c;
 }
 
+.room-live-tag.ended {
+  background: #1f2937;
+}
+
 .room-card-body {
   padding: 0 12px 12px;
   display: grid;
@@ -428,6 +432,10 @@ body {
 
 .status-badge.offline {
   background: #6c6c6c;
+}
+
+.status-badge.ended {
+  background: #1f2937;
 }
 
 .status-hint {
@@ -808,6 +816,11 @@ input:focus {
 .badge-offline {
   background: rgba(16, 20, 21, 0.08);
   color: #3f3f45;
+}
+
+.badge-ended {
+  background: rgba(31, 41, 55, 0.12);
+  color: #111827;
 }
 
 .player-card {

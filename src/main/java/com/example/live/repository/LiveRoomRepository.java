@@ -4,6 +4,7 @@ import com.example.live.entity.LiveRoom;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface LiveRoomRepository extends JpaRepository<LiveRoom, Long> {
     List<LiveRoom> findByStatus(String status);

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
 import Player from '../components/Player';
@@ -33,6 +33,10 @@ const LiveWatchPage = () => {
     return <div className="empty">直播间不存在</div>;
   }
 
+  const statusClass = room.status === 'live' ? 'live' : room.status === 'ended' ? 'ended' : 'offline';
+  const statusLabel = room.status === 'live' ? 'LIVE' : room.status === 'ended' ? 'ENDED' : 'OFFLINE';
+  const statusText = room.status === 'live' ? '直播中' : room.status === 'ended' ? '已结束' : '未开播';
+
   return (
     <div className="live-watch">
       <div className="live-player">
@@ -41,13 +45,15 @@ const LiveWatchPage = () => {
             <h2>{room.title}</h2>
             <div className="muted">{room.description || '暂无简介'}</div>
           </div>
-          <div className={`room-live-tag ${room.status === 'live' ? 'live' : 'offline'}`}>
-            {room.status === 'live' ? 'LIVE' : 'OFFLINE'}
-          </div>
+          <div className={`room-live-tag ${statusClass}`}>{statusLabel}</div>
         </div>
-        <Player url={room.hlsUrl} />
+        {room.status === 'live' ? (
+          <Player url={room.hlsUrl} />
+        ) : (
+          <div className="empty">{room.status === 'ended' ? '直播已结束' : '主播暂未开播'}</div>
+        )}
         <div className="live-meta">
-          <div>开播状态：{room.status === 'live' ? '直播中' : '未开播'}</div>
+          <div>开播状态：{statusText}</div>
           <div>HLS：{room.hlsUrl}</div>
         </div>
       </div>

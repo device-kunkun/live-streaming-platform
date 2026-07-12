@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+﻿import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import axios from 'axios';
 
 const RoomList = ({ selectedId, onSelect }) => {
@@ -73,6 +73,12 @@ const RoomList = ({ selectedId, onSelect }) => {
     setIsRefreshing(false);
   };
 
+  const getBadge = (status) => {
+    if (status === 'live') return { cls: 'badge-live', text: '直播中' };
+    if (status === 'ended') return { cls: 'badge-ended', text: '已结束' };
+    return { cls: 'badge-offline', text: '未开播' };
+  };
+
   return (
     <div className="room-section">
       <div className="section-header">
@@ -83,19 +89,20 @@ const RoomList = ({ selectedId, onSelect }) => {
       </div>
       {loading && <p>加载中...</p>}
       <div className="room-list">
-        {memoizedRooms.map((room) => (
-          <div
-            key={room.id}
-            onClick={() => onSelect?.(room)}
-            className={`room-card ${selectedId === room.id ? 'active' : ''}`}
-          >
-            <div className="room-title">{room.title}</div>
-            <div className={`badge ${room.status === 'live' ? 'badge-live' : 'badge-offline'}`}>
-              {room.status === 'live' ? '直播中' : '未开播'}
+        {memoizedRooms.map((room) => {
+          const badge = getBadge(room.status);
+          return (
+            <div
+              key={room.id}
+              onClick={() => onSelect?.(room)}
+              className={`room-card ${selectedId === room.id ? 'active' : ''}`}
+            >
+              <div className="room-title">{room.title}</div>
+              <div className={`badge ${badge.cls}`}>{badge.text}</div>
+              <div className="room-desc">{room.description || '暂无描述'}</div>
             </div>
-            <div className="room-desc">{room.description || '暂无描述'}</div>
-          </div>
-        ))}
+          );
+        })}
         {rooms.length === 0 && !loading && <p>暂无直播间</p>}
       </div>
     </div>

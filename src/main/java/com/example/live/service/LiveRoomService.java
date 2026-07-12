@@ -46,9 +46,9 @@ public class LiveRoomService {
         r.setPreviewKey(previewKey);
         r.setPreviewAuthToken(previewToken);
         r.setStatus("offline");
-        r.setRtmpUrl(rtmpBase + "/live/" + streamKey);
+        r.setRtmpUrl(rtmpBase + "/" + streamKey);
         r.setHlsUrl(hlsBase + "/" + streamKey + ".m3u8");
-        r.setPreviewRtmpUrl(rtmpPreviewBase + "?token=" + previewToken);
+        r.setPreviewRtmpUrl(rtmpPreviewBase + "/" + previewKey + "?token=" + previewToken);
         r.setPreviewHlsUrl(hlsBase + "/preview/" + previewKey + ".m3u8?token=" + previewToken);
         return repo.save(r);
     }
@@ -76,6 +76,9 @@ public class LiveRoomService {
 
     public LiveRoom start(Long id) {
         LiveRoom r = repo.findById(id).orElseThrow();
+        if ("ended".equals(r.getStatus())) {
+            throw new IllegalArgumentException("直播已结束，无法再次开播");
+        }
         r.setStatus("live");
         r.setStartedAt(LocalDateTime.now());
         r.setEndedAt(null);
@@ -84,7 +87,7 @@ public class LiveRoomService {
 
     public LiveRoom stop(Long id) {
         LiveRoom r = repo.findById(id).orElseThrow();
-        r.setStatus("offline");
+        r.setStatus("ended");
         r.setEndedAt(LocalDateTime.now());
         return repo.save(r);
     }

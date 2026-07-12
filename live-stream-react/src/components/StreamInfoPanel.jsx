@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 
 const StreamInfoPanel = ({ room }) => {
   const [showKey, setShowKey] = useState(false);
@@ -16,53 +16,66 @@ const StreamInfoPanel = ({ room }) => {
 
   if (!room) return null;
 
+  const previewServer = room.previewRtmpUrl
+    ? room.previewRtmpUrl.replace(/\/[^/]+(\?.*)?$/, '')
+    : '';
+  const previewKeyValue = room.previewRtmpUrl
+    ? room.previewRtmpUrl.split('/').pop() || room.previewKey || ''
+    : room.previewKey || '';
+
   return (
     <div className="card stream-panel">
-      <div className="panel-title">预览推流</div>
-      <div className="stream-row">
-        <div>
-          <div className="stream-label">RTMP 地址</div>
-          <div className="mono">{room.previewRtmpUrl || '-'}</div>
-        </div>
-        <button
-          className="btn secondary"
-          onClick={() => copy('PreviewRTMP', room.previewRtmpUrl || '')}
-          disabled={!room.previewRtmpUrl}
-        >
-          {copied === 'PreviewRTMP' ? '已复制' : '复制'}
-        </button>
-      </div>
-      <div className="stream-row">
-        <div>
-          <div className="stream-label">预览 Key</div>
-          <div className="mono">{showKey ? room.previewKey : '••••••••••••'}</div>
-        </div>
-        <div className="stream-actions">
-          <button className="btn secondary" onClick={() => setShowKey((v) => !v)}>
-            {showKey ? '隐藏' : '显示'}
-          </button>
-          <button
-            className="btn secondary"
-            onClick={() => copy('PreviewKey', room.previewKey || '')}
-            disabled={!room.previewKey}
-          >
-            {copied === 'PreviewKey' ? '已复制' : '复制'}
-          </button>
-        </div>
-      </div>
-      <div className="stream-row">
-        <div>
-          <div className="stream-label">预览 HLS</div>
-          <div className="mono">{room.previewHlsUrl || '-'}</div>
-        </div>
-        <button
-          className="btn secondary"
-          onClick={() => copy('PreviewHLS', room.previewHlsUrl || '')}
-          disabled={!room.previewHlsUrl}
-        >
-          {copied === 'PreviewHLS' ? '已复制' : '复制'}
-        </button>
-      </div>
+      {room.status !== 'ended' ? (
+        <>
+          <div className="panel-title">预览推流</div>
+          <div className="stream-row">
+            <div>
+              <div className="stream-label">RTMP 地址</div>
+              <div className="mono">{previewServer || '-'}</div>
+            </div>
+            <button
+              className="btn secondary"
+              onClick={() => copy('PreviewRTMP', previewServer || '')}
+              disabled={!previewServer}
+            >
+              {copied === 'PreviewRTMP' ? '已复制' : '复制'}
+            </button>
+          </div>
+          <div className="stream-row">
+            <div>
+              <div className="stream-label">预览 Key</div>
+              <div className="mono">{showKey ? previewKeyValue : '••••••••••••'}</div>
+            </div>
+            <div className="stream-actions">
+              <button className="btn secondary" onClick={() => setShowKey((v) => !v)}>
+                {showKey ? '隐藏' : '显示'}
+              </button>
+              <button
+                className="btn secondary"
+                onClick={() => copy('PreviewKey', previewKeyValue || '')}
+                disabled={!previewKeyValue}
+              >
+                {copied === 'PreviewKey' ? '已复制' : '复制'}
+              </button>
+            </div>
+          </div>
+          <div className="stream-row">
+            <div>
+              <div className="stream-label">预览 HLS</div>
+              <div className="mono">{room.previewHlsUrl || '-'}</div>
+            </div>
+            <button
+              className="btn secondary"
+              onClick={() => copy('PreviewHLS', room.previewHlsUrl || '')}
+              disabled={!room.previewHlsUrl}
+            >
+              {copied === 'PreviewHLS' ? '已复制' : '复制'}
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="status-hint">直播已结束，预览已关闭。</div>
+      )}
 
       <div className="panel-title" style={{ marginTop: 12 }}>公开推流</div>
       <div className="stream-row">
